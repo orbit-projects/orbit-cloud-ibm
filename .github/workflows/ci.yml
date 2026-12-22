@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-      - run: python -m pip install --upgrade pip build
+      - run: python -m pip install --upgrade pip build 'setuptools>=84.1.0,<85'
       - run: python -m pip install -e ./orbit-cloud
       - run: python -m pip install -e '.[dev]'
       - run: pytest --cov=orbit_cloud_ibm --cov-report=term-missing --cov-fail-under=90
