@@ -7,6 +7,7 @@ provider-neutral metadata. It does not provision, update, tag, or delete resourc
 **Status:** unpublished alpha. The default tests use fake HTTP responses and require no IBM Cloud
 account or credentials. No live-provider, hosted CI, production support, or release-readiness claim
 is made.
+The package supports Python 3.11 through 3.14; review the [changelog](CHANGELOG.md) when upgrading.
 
 ## Install
 
