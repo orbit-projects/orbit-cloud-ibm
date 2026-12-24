@@ -7,6 +7,8 @@ after its public API leaves alpha; alpha APIs may change between releases.
 
 ### Added
 
+- Install the built wheel and source distribution into isolated targets and import the installed
+  package in CI.
 - Document local workspace installation because the Cloud capability and IBM Cloud adapter are not
   available on public PyPI.
 - Initial asynchronous IBM Cloud Global Search inventory adapter for Orbit Cloud.
