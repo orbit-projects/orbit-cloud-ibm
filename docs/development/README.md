@@ -25,8 +25,10 @@ package artifacts, and any optional live services actually exercised.
 Before publishing a release, verify the candidate revision and built artifacts:
 
 - Require hosted Python 3.11–3.14 quality jobs, dependency audit, coverage floor, wheel/source
-  builds, and package inspection on the release commit. Confirm the built files contain the typed
-  marker and public modules while excluding credentials, fixtures, and local files.
+  builds, and package inspection on the release commit. CI also installs each archive into a
+  separate temporary target without resolving dependencies and verifies imports from both. Confirm
+  the built files contain the typed marker and public modules while excluding credentials, fixtures,
+  and local files.
 - Check supported `httpx` and Pydantic versions against IAM token exchange, Global Search request
   and response handling, and async client shutdown. Align dependency bounds with compatibility
   evidence.
