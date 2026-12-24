@@ -7,6 +7,8 @@ after its public API leaves alpha; alpha APIs may change between releases.
 
 ### Added
 
+- Document local workspace installation because the Cloud capability and IBM Cloud adapter are not
+  available on public PyPI.
 - Initial asynchronous IBM Cloud Global Search inventory adapter for Orbit Cloud.
 - Pydantic configuration with secret-safe API key handling and bounded request settings.
 - Fake-backed tests and package/security/operations documentation.
