@@ -11,8 +11,10 @@ The package supports Python 3.11 through 3.14; review the [changelog](CHANGELOG.
 
 ## Install
 
+From the Orbit workspace root, install the capability and IBM Cloud adapter:
+
 ```bash
-python -m pip install orbit-cloud orbit-cloud-ibm
+python -m pip install -e ./orbit-cloud -e ./orbit-cloud-ibm
 ```
 
 ## Use
