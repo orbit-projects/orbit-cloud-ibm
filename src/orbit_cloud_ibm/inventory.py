@@ -34,7 +34,7 @@ from orbit_cloud import (
 
 from orbit_cloud_ibm.config import IBMCloudInventoryConfig
 
-_ACCOUNT_ID = re.compile(r"[A-Za-z0-9.]{1,128}\Z")
+_ACCOUNT_ID = re.compile(r"[A-Za-z0-9]{32}\Z")
 _RESOURCE_FIELDS = ["crn", "name", "type", "region"]
 
 

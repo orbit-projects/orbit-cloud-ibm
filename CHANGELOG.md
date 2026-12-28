@@ -7,6 +7,7 @@ after its public API leaves alpha; alpha APIs may change between releases.
 
 ### Added
 
+- Validate the documented 32-character IBM Cloud account ID before issuing API requests.
 - Install the built wheel and source distribution into isolated targets and import the installed
   package in CI.
 - Document local workspace installation because the Cloud capability and IBM Cloud adapter are not

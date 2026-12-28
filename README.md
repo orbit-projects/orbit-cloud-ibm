@@ -53,6 +53,7 @@ cursor is opaque and must be reused only with the same account and filters. Glob
 resources visible to the caller and its coverage/index freshness varies by service. This is not a
 complete inventory guarantee. The API does not expose all IBM account data, including IAM API keys,
 users, billing data, and deployable architecture records.
+The account ID must be its 32-character identifier, as shown in IBM Cloud account settings.
 
 The adapter uses asynchronous HTTPS requests, finite request timeouts, bounded concurrency, IAM
 token reuse, sanitized errors, cancellation propagation, and explicit asynchronous cleanup. It
