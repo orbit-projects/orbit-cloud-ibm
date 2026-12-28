@@ -12,6 +12,8 @@ from pydantic import SecretStr
 
 from orbit_cloud_ibm import IBMCloudInventory, IBMCloudInventoryConfig
 
+ACCOUNT_ID = "0123456789abcdef0123456789abcdef"
+
 
 class FakeResponse:
     """Small response value matching the HTTPX fields used by the adapter."""
@@ -66,7 +68,7 @@ async def test_maps_account_query_and_resource_page_without_exposing_cursor_or_t
 
     page = await provider.list_resources(
         CloudInventoryQuery(
-            scope="account123",
+            scope=ACCOUNT_ID,
             resource_types=("service_instance", "bucket"),
             locations=("us-south", "eu-de"),
             page_size=40,
@@ -79,7 +81,7 @@ async def test_maps_account_query_and_resource_page_without_exposing_cursor_or_t
     assert "opaque-cursor" not in repr(page)
     search_url, search_request = client.calls[1]
     assert search_url.endswith("/v3/resources/search")
-    assert search_request["params"]["account_id"] == "account123"
+    assert search_request["params"]["account_id"] == ACCOUNT_ID
     assert search_request["params"]["limit"] == 40
     assert search_request["json"] == {
         "query": 'type:("service_instance" OR "bucket") AND region:("us-south" OR "eu-de")',
@@ -91,7 +93,8 @@ async def test_maps_account_query_and_resource_page_without_exposing_cursor_or_t
     await provider.aclose()
 
 
-async def test_rejects_bad_account_scope_before_http_calls() -> None:
+@pytest.mark.parametrize("scope", ["account OR *", "account123", "a" * 33])
+async def test_rejects_bad_account_scope_before_http_calls(scope: str) -> None:
     client = FakeClient()
     provider = IBMCloudInventory(
         IBMCloudInventoryConfig(api_key=SecretStr("synthetic-key")),
@@ -99,7 +102,7 @@ async def test_rejects_bad_account_scope_before_http_calls() -> None:
     )
 
     with pytest.raises(CloudConfigurationError, match="billing account ID"):
-        await provider.list_resources(CloudInventoryQuery(scope="account OR *"))
+        await provider.list_resources(CloudInventoryQuery(scope=scope))
 
     assert client.calls == []
     await provider.aclose()
@@ -112,8 +115,8 @@ async def test_reuses_iam_token_across_pages() -> None:
         client_factory=lambda: client,
     )
 
-    await provider.list_resources(CloudInventoryQuery(scope="account123"))
-    await provider.list_resources(CloudInventoryQuery(scope="account123", page_token="next"))
+    await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
+    await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID, page_token="next"))
 
     assert sum(url.endswith("/identity/token") for url, _ in client.calls) == 1
     assert client.calls[-1][1]["json"]["search_cursor"] == "next"
@@ -129,7 +132,7 @@ async def test_maps_throttling_to_sanitized_retryable_error() -> None:
     )
 
     with pytest.raises(CloudOperationError) as captured:
-        await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
 
     assert captured.value.code == "throttled"
     assert captured.value.retryable
@@ -146,7 +149,7 @@ async def test_maps_iam_rejection_without_exposing_provider_body() -> None:
     )
 
     with pytest.raises(CloudOperationError) as captured:
-        await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
 
     assert captured.value.code == "permission-denied"
     assert "private IAM response" not in str(captured.value)
@@ -162,7 +165,7 @@ async def test_maps_iam_service_failure_as_retryable() -> None:
     )
 
     with pytest.raises(CloudOperationError) as captured:
-        await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
 
     assert captured.value.code == "identity-unavailable"
     assert captured.value.retryable
@@ -183,7 +186,7 @@ async def test_maps_iam_transport_timeout_without_exposing_request_details() -> 
     )
 
     with pytest.raises(CloudOperationError) as captured:
-        await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
 
     assert captured.value.code == "identity-timeout"
     assert captured.value.retryable
@@ -200,7 +203,7 @@ async def test_rejects_malformed_iam_response() -> None:
     )
 
     with pytest.raises(CloudOperationError) as captured:
-        await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
 
     assert captured.value.code == "invalid-response"
     await provider.aclose()
@@ -214,7 +217,7 @@ async def test_missing_api_key_fails_before_network_request(
     provider = IBMCloudInventory(client_factory=lambda: client)
 
     with pytest.raises(CloudConfigurationError, match="IBMCLOUD_API_KEY"):
-        await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
 
     assert len(client.calls) == 0
     await provider.aclose()
@@ -229,7 +232,7 @@ async def test_rejects_malformed_global_search_page() -> None:
     )
 
     with pytest.raises(CloudOperationError) as captured:
-        await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
 
     assert captured.value.code == "invalid-response"
     await provider.aclose()
@@ -248,11 +251,11 @@ async def test_maps_or_rejects_partial_inventory_metadata(partial_data: Any) -> 
     )
 
     if partial_data == 1:
-        page = await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        page = await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
         assert page.partial
     else:
         with pytest.raises(CloudOperationError) as captured:
-            await provider.list_resources(CloudInventoryQuery(scope="account123"))
+            await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
         assert captured.value.code == "invalid-response"
     await provider.aclose()
 
@@ -276,7 +279,7 @@ async def test_maps_global_search_statuses(status: int, code: str) -> None:
 
     expected = CloudConfigurationError if code == "configuration" else CloudOperationError
     with pytest.raises(expected) as captured:
-        await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
 
     if isinstance(captured.value, CloudOperationError):
         assert captured.value.code == code
@@ -298,7 +301,7 @@ async def test_maps_global_search_transport_timeout() -> None:
     )
 
     with pytest.raises(CloudOperationError) as captured:
-        await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
 
     assert captured.value.code == "timeout"
     assert captured.value.retryable
@@ -315,7 +318,7 @@ async def test_closed_provider_rejects_new_calls() -> None:
     await provider.aclose()
 
     with pytest.raises(CloudOperationError) as captured:
-        await provider.list_resources(CloudInventoryQuery(scope="account123"))
+        await provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID))
 
     assert captured.value.code == "closed"
 
@@ -335,7 +338,7 @@ async def test_cancellation_propagates_and_releases_the_client() -> None:
         IBMCloudInventoryConfig(api_key=SecretStr("synthetic-key")),
         client_factory=lambda: client,
     )
-    request = asyncio.create_task(provider.list_resources(CloudInventoryQuery(scope="account123")))
+    request = asyncio.create_task(provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID)))
     await started.wait()
     request.cancel()
 
@@ -382,7 +385,7 @@ async def test_close_waits_for_active_inventory_call() -> None:
         IBMCloudInventoryConfig(api_key=SecretStr("synthetic-key")),
         client_factory=lambda: client,
     )
-    request = asyncio.create_task(provider.list_resources(CloudInventoryQuery(scope="account123")))
+    request = asyncio.create_task(provider.list_resources(CloudInventoryQuery(scope=ACCOUNT_ID)))
     await started.wait()
     closing = asyncio.create_task(provider.aclose())
     await asyncio.sleep(0)
