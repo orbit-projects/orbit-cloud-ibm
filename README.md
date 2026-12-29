@@ -4,18 +4,12 @@
 Cloud Global Search. It searches resources visible to one billing account and returns bounded,
 provider-neutral metadata. It does not provision, update, tag, or delete resources.
 
-**Status:** unpublished alpha. The default tests use fake HTTP responses and require no IBM Cloud
-account or credentials. No live-provider, hosted CI, production support, or release-readiness claim
-is made.
+**Status:** pre-stable. Contract tests use fake HTTP responses and need no IBM Cloud credentials. Live-provider behavior still requires owner-side verification.
 The package supports Python 3.11 through 3.14; review the [changelog](CHANGELOG.md) when upgrading.
 
 ## Install
 
-From the Orbit workspace root, install the capability and IBM Cloud adapter:
-
-```bash
-python -m pip install -e ./orbit-cloud -e ./orbit-cloud-ibm
-```
+Install this adapter and the `orbit-cloud` capability from the package sources configured for your application.
 
 ## Use
 
